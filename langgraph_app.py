@@ -14,6 +14,13 @@ from langgraph.graph import (
     StateGraph, MessagesState, START, END
 )
 from langgraph.errors import GraphRecursionError
+from database import (
+    get_latest_service,
+    get_service_history,
+    get_trucks_by_status,
+    get_fleet_fuel_efficiency
+)
+
 
 load_dotenv()
 
@@ -68,30 +75,15 @@ def calculate_fuel_efficiency(
 
 @tool
 def get_service_record(truck_id: str) -> str:
-    """Retrieve the fictional service record of a truck using its truck ID."""
+    """Retrieve the latest maintenance service record
+    for a truck using its truck ID."""
 
-    records = {
-        "T-101": {
-            "last_service": "2026-11-10",
-            "issue": "Engine oil leak",
-            "status": "Resolved"
-        },
-        "T-202": {
-            "last_service": "2026-12-01",
-            "issue": "Brake pressure warning",
-            "status": "Pending inspection"
-        },
-        "T-315": {
-            "last_service": "2026-12-05",
-            "issue": "DPF regeneration interruptions",
-            "status": "Awaiting inspection"
-        }
-    }
+    record = get_latest_service(truck_id)
 
-    return str(records.get(
-        truck_id.upper(),
-        "Truck record not found."
-    ))
+    if record is None:
+        return "No service record found for this truck."
+
+    return str(record)
 
 @tool
 def search_manual(question: str) -> str:
@@ -110,10 +102,51 @@ def search_manual(question: str) -> str:
 
     return context
 
+@tool
+def get_maintenance_history(truck_id: str) -> str:
+    """Retrieve the complete maintenance history
+    of a truck using its truck ID."""
+
+    records = get_service_history(truck_id)
+
+    if not records:
+        return "No maintenance history found."
+
+    return str(records)
+
+@tool
+def find_trucks_by_status(status: str) -> str:
+    """Find trucks by fleet status.
+    Valid statuses include Active, Under maintenance,
+    and Awaiting inspection."""
+
+    records = get_trucks_by_status(status)
+
+    if not records:
+        return "No trucks found with this status."
+
+    return str(records)
+
+@tool
+def get_fuel_rankings() -> str:
+    """Retrieve fleet fuel efficiency rankings in km/L,
+    ordered from highest to lowest efficiency,
+    using stored fuel consumption records."""
+
+    records = get_fleet_fuel_efficiency()
+
+    if not records:
+        return "No fuel records available."
+
+    return str(records)
+
 tools = [
     calculate_fuel_efficiency,
     get_service_record,
-    search_manual
+    search_manual,
+    get_maintenance_history,
+    find_trucks_by_status,
+    get_fuel_rankings
 ]
 
 tool_map = {
@@ -195,21 +228,29 @@ messages = [
     SystemMessage(content="""
     You are a Truck Maintenance AI Assistant.
 
-    Use search_manual for technical questions.
-    Use get_service_record for service records.
-    Use calculate_fuel_efficiency for fuel calculations.
+    Tool usage:
+    - Use search_manual for technical maintenance questions.
+    - Use get_service_record for the latest service record.
+    - Use get_maintenance_history for complete service history.
+    - Use find_trucks_by_status to filter trucks by status.
+    - Use get_fuel_rankings for stored fleet fuel efficiency.
+    - Use calculate_fuel_efficiency for user-provided
+    distance and fuel calculations.
 
-    Base technical answers on retrieved context.
-    Cite relevant page numbers.
+    Use multiple tools when necessary.
+
+    Base technical answers on retrieved document context.
+    Cite relevant document page numbers.
+    Base fleet data answers on database tool results.
     Do not invent missing information.
     Politely decline unrelated questions.
-    All documents and records are synthetic.
-    Do not provide definitive diagnoses or
-    servicing instructions.
+
+    All documents and fleet records are synthetic.
+    Do not provide definitive diagnoses or servicing instructions.
+    Keep answers concise and structured.
     """),
     HumanMessage(content=question)
 ]
-
 try:
     result = graph.invoke(
         {"messages": messages},
