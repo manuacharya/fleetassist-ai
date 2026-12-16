@@ -102,7 +102,59 @@ def get_fleet_fuel_efficiency():
     finally:
         conn.close()
 
-       
+def get_fleet_summary():
+
+    conn = get_connection()
+
+    try:
+
+        truck_query = """
+        SELECT
+            COUNT(*) AS total_trucks,
+            COUNT(CASE WHEN status = 'Active'
+                THEN 1 END) AS active_trucks,
+            COUNT(CASE WHEN status = 'Under maintenance'
+                THEN 1 END) AS under_maintenance,
+            COUNT(CASE WHEN status = 'Awaiting inspection'
+                THEN 1 END) AS awaiting_inspection,
+            ROUND(
+                100.0 * COUNT(CASE WHEN status = 'Active'
+                    THEN 1 END) / NULLIF(COUNT(*), 0),
+                2
+            ) AS availability_pct
+        FROM trucks
+        """
+
+        fuel_query = """
+        SELECT
+            SUM(distance_km) AS total_distance_km,
+            SUM(fuel_litres) AS total_fuel_litres,
+            ROUND(
+                SUM(distance_km) /
+                NULLIF(SUM(fuel_litres), 0),
+                2
+            ) AS fleet_efficiency_kmpl
+        FROM fuel_records
+        """
+
+        truck_summary = dict(
+            conn.execute(truck_query).fetchone()
+        )
+
+        fuel_summary = dict(
+            conn.execute(fuel_query).fetchone()
+        )
+
+        return {
+            **truck_summary,
+            **fuel_summary
+        }
+
+    finally:
+
+        conn.close()
+
+
 if __name__ == "__main__":
 
     print("\n--- Latest Service ---")

@@ -248,16 +248,27 @@ BASE_DIR = Path(__file__).resolve().parent
 
 MEMORY_DB_PATH = BASE_DIR / "data" / "conversation.db"
 
-memory_connection = sqlite3.connect(
-    MEMORY_DB_PATH,
-    check_same_thread=False
-)
+def create_agent():
 
-memory = SqliteSaver(memory_connection)
+    connection = sqlite3.connect(
+        MEMORY_DB_PATH,
+        check_same_thread=False
+    )
 
-graph = builder.compile(
-    checkpointer=memory
-)
+    try:
+
+        memory = SqliteSaver(connection)
+
+        graph = builder.compile(
+            checkpointer=memory
+        )
+
+        return graph, connection
+
+    except Exception:
+
+        connection.close()
+        raise
 
 
 # --------------------------------------------------
@@ -365,7 +376,7 @@ def initialize_session(thread_id):
 # --------------------------------------------------
 
 if __name__ == "__main__":
-
+    graph, memory_connection = create_agent()
     print("\nTruck Maintenance AI Assistant")
     print("SQLite + ChromaDB + LangGraph")
     print("Persistent Conversational Memory")
