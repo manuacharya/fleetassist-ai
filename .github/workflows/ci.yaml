@@ -1,0 +1,55 @@
+name: Fleet AI Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    env:
+      GEMINI_API_KEY: ci-placeholder-key
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Check dependencies
+        run: python -m pip check
+
+      - name: Run automated tests
+        run: python -m pytest tests/ -v
+
+      - name: Generate coverage report
+        run: |
+          python -m pytest tests/ \
+            --cov=database \
+            --cov=langgraph_app \
+            --cov=api \
+            --cov=agent_service \
+            --cov=retrieval \
+            --cov-report=term-missing
