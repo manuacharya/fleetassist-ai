@@ -1,26 +1,38 @@
 import os
 from dotenv import load_dotenv
+from uuid import uuid4
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.tools import tool
-from langchain_core.messages import HumanMessage
-from pypdf import PdfReader
-from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_core.vectorstores import InMemoryVectorStore
-from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_core.messages import ToolMessage
-from langgraph.graph import (
-    StateGraph, MessagesState, START, END
+from langchain_core.messages import (
+    HumanMessage,
+    SystemMessage,
+    ToolMessage
 )
+
+from langgraph.graph import (
+    StateGraph,
+    MessagesState,
+    START,
+    END
+)
+
 from langgraph.errors import GraphRecursionError
+
 from database import (
     get_latest_service,
     get_service_history,
     get_trucks_by_status,
     get_fleet_fuel_efficiency
 )
+import sqlite3
+from pathlib import Path
+from langgraph.checkpoint.sqlite import SqliteSaver
+from retrieval import retrieve_documents
 
+
+# --------------------------------------------------
+# 1. Environment and LLM initialization
+# --------------------------------------------------
 
 load_dotenv()
 
@@ -29,37 +41,10 @@ llm = ChatGoogleGenerativeAI(
     api_key=os.getenv("GEMINI_API_KEY")
 )
 
-reader = PdfReader("data/truck_maintenance.pdf")
 
-documents = []
-
-for i, page in enumerate(reader.pages):
-    documents.append(Document(
-        page_content=page.extract_text(),
-        metadata={
-            "source": "truck_maintenance.pdf",
-            "page": i + 1
-        }
-    ))
-
-splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,
-    chunk_overlap=100
-)
-
-chunks = splitter.split_documents(documents)
-
-embeddings = GoogleGenerativeAIEmbeddings(
-    model="models/gemini-embedding-001",
-    api_key=os.getenv("GEMINI_API_KEY")
-)
-
-vector_store = InMemoryVectorStore.from_documents(
-    documents=chunks,
-    embedding=embeddings
-)
-
-print("Vector store ready.")
+# --------------------------------------------------
+# 2. Agent tools
+# --------------------------------------------------
 
 @tool
 def calculate_fuel_efficiency(
@@ -71,7 +56,11 @@ def calculate_fuel_efficiency(
     if fuel_litres <= 0:
         raise ValueError("Fuel consumed must be positive.")
 
+    if distance_km < 0:
+        raise ValueError("Distance cannot be negative.")
+
     return round(distance_km / fuel_litres, 2)
+
 
 @tool
 def get_service_record(truck_id: str) -> str:
@@ -85,22 +74,30 @@ def get_service_record(truck_id: str) -> str:
 
     return str(record)
 
+
 @tool
 def search_manual(question: str) -> str:
-    """Search the synthetic truck maintenance reference for
-    technical information, maintenance concepts and fault cases."""
+    """Search the synthetic truck maintenance knowledge base
+    for technical information, maintenance concepts
+    and fault cases."""
 
-    results = vector_store.similarity_search(
-        question,
-        k=3
-    )
+    results = retrieve_documents(question)
+
+    if not results:
+        return (
+            "No sufficiently relevant information "
+            "found in the knowledge base."
+        )
 
     context = "\n\n".join(
-        f"Page {doc.metadata['page']}:\n{doc.page_content}"
-        for doc in results
+        f"Source: {doc.metadata['source']}\n"
+        f"Page: {doc.metadata['page']}\n"
+        f"Content:\n{doc.page_content}"
+        for doc, score in results
     )
 
     return context
+
 
 @tool
 def get_maintenance_history(truck_id: str) -> str:
@@ -113,6 +110,7 @@ def get_maintenance_history(truck_id: str) -> str:
         return "No maintenance history found."
 
     return str(records)
+
 
 @tool
 def find_trucks_by_status(status: str) -> str:
@@ -127,6 +125,7 @@ def find_trucks_by_status(status: str) -> str:
 
     return str(records)
 
+
 @tool
 def get_fuel_rankings() -> str:
     """Retrieve fleet fuel efficiency rankings in km/L,
@@ -139,6 +138,11 @@ def get_fuel_rankings() -> str:
         return "No fuel records available."
 
     return str(records)
+
+
+# --------------------------------------------------
+# 3. Tool registration
+# --------------------------------------------------
 
 tools = [
     calculate_fuel_efficiency,
@@ -155,6 +159,11 @@ tool_map = {
 
 llm_with_tools = llm.bind_tools(tools)
 
+
+# --------------------------------------------------
+# 4. Agent node
+# --------------------------------------------------
+
 def agent_node(state: MessagesState):
 
     response = llm_with_tools.invoke(
@@ -162,6 +171,11 @@ def agent_node(state: MessagesState):
     )
 
     return {"messages": [response]}
+
+
+# --------------------------------------------------
+# 5. Tool execution node
+# --------------------------------------------------
 
 def tools_node(state: MessagesState):
 
@@ -175,11 +189,13 @@ def tools_node(state: MessagesState):
         print("Arguments:", tool_call["args"])
 
         try:
+
             selected_tool = tool_map[tool_call["name"]]
 
             tool_result = selected_tool.invoke(tool_call)
 
         except Exception as e:
+
             tool_result = ToolMessage(
                 content=f"Tool execution failed: {str(e)}",
                 tool_call_id=tool_call["id"]
@@ -191,6 +207,11 @@ def tools_node(state: MessagesState):
 
     return {"messages": results}
 
+
+# --------------------------------------------------
+# 6. Conditional routing
+# --------------------------------------------------
+
 def route_agent(state: MessagesState):
 
     last_message = state["messages"][-1]
@@ -199,6 +220,11 @@ def route_agent(state: MessagesState):
         return "tools"
 
     return END
+
+
+# --------------------------------------------------
+# 7. Build LangGraph workflow
+# --------------------------------------------------
 
 builder = StateGraph(MessagesState)
 
@@ -218,50 +244,215 @@ builder.add_conditional_edges(
 
 builder.add_edge("tools", "agent")
 
-graph = builder.compile()
+BASE_DIR = Path(__file__).resolve().parent
 
-print(graph.get_graph().draw_mermaid())
+MEMORY_DB_PATH = BASE_DIR / "data" / "conversation.db"
 
-question = input("\nYou: ")
+memory_connection = sqlite3.connect(
+    MEMORY_DB_PATH,
+    check_same_thread=False
+)
 
-messages = [
-    SystemMessage(content="""
-    You are a Truck Maintenance AI Assistant.
+memory = SqliteSaver(memory_connection)
 
-    Tool usage:
-    - Use search_manual for technical maintenance questions.
-    - Use get_service_record for the latest service record.
-    - Use get_maintenance_history for complete service history.
-    - Use find_trucks_by_status to filter trucks by status.
-    - Use get_fuel_rankings for stored fleet fuel efficiency.
-    - Use calculate_fuel_efficiency for user-provided
-    distance and fuel calculations.
+graph = builder.compile(
+    checkpointer=memory
+)
 
-    Use multiple tools when necessary.
 
-    Base technical answers on retrieved document context.
-    Cite relevant document page numbers.
-    Base fleet data answers on database tool results.
-    Do not invent missing information.
-    Politely decline unrelated questions.
+# --------------------------------------------------
+# 8. System prompt
+# --------------------------------------------------
 
-    All documents and fleet records are synthetic.
-    Do not provide definitive diagnoses or servicing instructions.
-    Keep answers concise and structured.
-    """),
-    HumanMessage(content=question)
-]
-try:
-    result = graph.invoke(
-        {"messages": messages},
-        config={"recursion_limit": 10}
-    )
-    print("\n--- Graph State ---")
+SYSTEM_PROMPT = """
+You are a Truck Maintenance AI Assistant.
 
-    for message in result["messages"]:
-        print(type(message).__name__)
+Your purpose is to assist users with truck maintenance
+concepts, synthetic fleet records and fleet analytics.
 
-    print("\nAI:", result["messages"][-1].text)
+Tool usage:
+- Use search_manual for technical maintenance questions.
+- Use get_service_record for the latest service record.
+- Use get_maintenance_history for complete service history.
+- Use find_trucks_by_status to filter trucks by status.
+- Use get_fuel_rankings for stored fleet fuel efficiency.
+- Use calculate_fuel_efficiency for user-provided
+  distance and fuel calculations.
 
-except GraphRecursionError:
-    print("Maximum graph execution steps reached.")
+Tool execution rules:
+- Use multiple tools when necessary.
+- Avoid redundant tool calls when the required information
+  is already available in previous tool results.
+- Do not invent tool results.
+- If a tool fails, clearly communicate the limitation.
+
+Knowledge base rules:
+- Base technical answers only on retrieved document context.
+- Cite technical information using the source filename
+  and page number.
+
+Citation example:
+[truck_maintenance.pdf, Page 3]
+
+- If the retrieved context does not contain the requested
+  information, explicitly state that it is unavailable.
+- If no sufficiently relevant documents are retrieved,
+  do not generate an unsupported technical answer.
+- Do not invent specifications, thresholds, oil capacities,
+  torque values or service intervals.
+
+Fleet data rules:
+- Base fleet data answers on database tool results.
+- Do not invent missing records.
+- Do not infer causation from correlation in fleet records.
+- Distinguish reported issues from confirmed diagnoses.
+
+Safety and scope:
+- All documents and fleet records are synthetic.
+- Clearly identify reference material as synthetic.
+- Do not provide definitive diagnoses or servicing instructions.
+- Politely decline unrelated questions.
+
+Response style:
+- Keep answers concise, accurate and structured.
+- Use headings and bullet points when helpful.
+- Include appropriate units for numerical results.
+"""
+# --------------------------------------------------
+# 9. Conversation session management
+# --------------------------------------------------
+
+def create_session_id():
+
+    return str(uuid4())
+
+
+def initialize_session(thread_id):
+
+    config = {
+        "configurable": {
+            "thread_id": thread_id
+        },
+        "recursion_limit": 10
+    }
+
+    existing_state = graph.get_state(config)
+
+    if not existing_state.values.get("messages"):
+
+        graph.update_state(
+            config,
+            {
+                "messages": [
+                    SystemMessage(content=SYSTEM_PROMPT)
+                ]
+            }
+        )
+
+        print("\nNew conversation initialized.")
+
+    else:
+
+        print("\nPrevious conversation restored.")
+
+    print("Session ID:", thread_id)
+
+    return config
+
+
+# --------------------------------------------------
+# 10. Main application
+# --------------------------------------------------
+
+if __name__ == "__main__":
+
+    print("\nTruck Maintenance AI Assistant")
+    print("SQLite + ChromaDB + LangGraph")
+    print("Persistent Conversational Memory")
+    print("-" * 45)
+
+    try:
+
+        print("\n1. Start a new conversation")
+        print("2. Resume an existing conversation")
+
+        choice = input("\nSelect an option: ").strip()
+
+        if choice == "2":
+
+            thread_id = input(
+                "Enter session ID: "
+            ).strip()
+
+            if not thread_id:
+                thread_id = create_session_id()
+
+        else:
+
+            thread_id = create_session_id()
+
+        config = initialize_session(thread_id)
+
+        print("\nAvailable commands:")
+        print("new     - Start a new conversation")
+        print("session - Display current session ID")
+        print("exit    - Close application")
+
+        while True:
+
+            question = input("\nYou: ").strip()
+
+            if not question:
+
+                print("Please enter a valid question.")
+                continue
+
+            if question.lower() in ["exit", "quit"]:
+
+                print("Goodbye!")
+                break
+
+            if question.lower() == "session":
+
+                print("Current session ID:", thread_id)
+                continue
+
+            if question.lower() == "new":
+
+                thread_id = create_session_id()
+
+                config = initialize_session(thread_id)
+
+                continue
+
+            try:
+
+                result = graph.invoke(
+                    {
+                        "messages": [
+                            HumanMessage(content=question)
+                        ]
+                    },
+                    config=config
+                )
+
+                print(
+                    "\nAI:",
+                    result["messages"][-1].text
+                )
+
+            except GraphRecursionError:
+
+                print(
+                    "Maximum graph execution steps reached."
+                )
+
+                print(
+                    "Use 'new' to start a fresh conversation."
+                )
+
+                break
+
+    finally:
+
+        memory_connection.close()
