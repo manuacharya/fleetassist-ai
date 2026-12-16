@@ -1,5 +1,6 @@
 from threading import Lock
-
+from time import perf_counter
+from logging_config import logger
 from langchain_core.messages import (
     HumanMessage,
     SystemMessage
@@ -52,8 +53,14 @@ def check_memory():
 
         return True
 
-
 def ask_agent(question: str, session_id: str) -> str:
+
+    start_time = perf_counter()
+
+    logger.info(
+        "Agent request started | session_id=%s",
+        session_id
+    )
 
     config = {
         "configurable": {
@@ -62,36 +69,58 @@ def ask_agent(question: str, session_id: str) -> str:
         "recursion_limit": 10
     }
 
-    with agent_lock:
+    try:
 
-        if graph is None:
+        with agent_lock:
 
-            raise RuntimeError(
-                "Agent has not been initialized."
-            )
+            if graph is None:
 
-        existing_state = graph.get_state(config)
+                raise RuntimeError(
+                    "Agent has not been initialized."
+                )
 
-        if not existing_state.values.get("messages"):
+            existing_state = graph.get_state(config)
 
-            graph.update_state(
-                config,
+            if not existing_state.values.get("messages"):
+
+                graph.update_state(
+                    config,
+                    {
+                        "messages": [
+                            SystemMessage(
+                                content=SYSTEM_PROMPT
+                            )
+                        ]
+                    }
+                )
+
+            result = graph.invoke(
                 {
                     "messages": [
-                        SystemMessage(
-                            content=SYSTEM_PROMPT
-                        )
+                        HumanMessage(content=question)
                     ]
-                }
+                },
+                config=config
             )
 
-        result = graph.invoke(
-            {
-                "messages": [
-                    HumanMessage(content=question)
-                ]
-            },
-            config=config
+            answer = result["messages"][-1].text
+
+        logger.info(
+            "Agent request completed | "
+            "session_id=%s | latency=%.3fs",
+            session_id,
+            perf_counter() - start_time
         )
 
-        return result["messages"][-1].text
+        return answer
+
+    except Exception:
+
+        logger.exception(
+            "Agent request failed | "
+            "session_id=%s | latency=%.3fs",
+            session_id,
+            perf_counter() - start_time
+        )
+
+        raise

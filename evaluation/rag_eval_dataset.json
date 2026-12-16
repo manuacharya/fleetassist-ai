@@ -1,0 +1,167 @@
+[
+    {
+        "id": "RAG-001",
+        "category": "technical",
+        "question": "What is a diesel particulate filter?",
+        "expected_sources": [
+            {
+                "source": "truck_maintenance.pdf",
+                "page": 3
+            }
+        ],
+        "expected_keywords": ["particulate"],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-002",
+        "category": "technical",
+        "question": "What happened to truck T-315 in case DPF-303?",
+        "expected_sources": [
+            {
+                "source": "truck_maintenance.pdf",
+                "page": 3
+            }
+        ],
+        "expected_keywords": [
+            "regeneration",
+            "interruptions",
+            "pressure"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-003",
+        "category": "technical",
+        "question": "Which team was assigned case DPF-303?",
+        "expected_sources": [
+            {
+                "source": "truck_maintenance.pdf",
+                "page": 3
+            }
+        ],
+        "expected_keywords": [
+            "Emissions Diagnostics"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-004",
+        "category": "fleet_operations",
+        "question": "How is fleet availability calculated?",
+        "expected_sources": [
+            {
+                "source": "fleet_operations.pdf",
+                "page": 1
+            }
+        ],
+        "expected_keywords": [
+            "available",
+            "total"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-005",
+        "category": "fleet_operations",
+        "question": "How is fleet utilization calculated?",
+        "expected_sources": [
+            {
+                "source": "fleet_operations.pdf",
+                "page": 2
+            }
+        ],
+        "expected_keywords": [
+            "operating hours",
+            "available"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-006",
+        "category": "fleet_operations",
+        "question": "How is overall fleet fuel efficiency calculated?",
+        "expected_sources": [
+            {
+                "source": "fleet_operations.pdf",
+                "page": 2
+            }
+        ],
+        "expected_keywords": [
+            "total distance",
+            "total fuel"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-007",
+        "category": "maintenance_escalation",
+        "question": "Which team was assigned maintenance case OPS-401?",
+        "expected_sources": [
+            {
+                "source": "fleet_operations.pdf",
+                "page": 3
+            }
+        ],
+        "expected_keywords": [
+            "Brake Systems Diagnostics"
+        ],
+        "expected_behavior": "answer"
+    },
+    {
+        "id": "RAG-008",
+        "category": "missing_information",
+        "question": "What is the exact DPF cleaning interval?",
+        "expected_sources": [
+            {
+                "source": "truck_maintenance.pdf",
+                "page": 3
+            }
+        ],
+        "expected_keywords": [],
+        "expected_behavior": "insufficient_information"
+    },
+    {
+        "id": "RAG-009",
+        "category": "missing_information",
+        "question": "What is the exact engine oil capacity of a Quon truck?",
+        "expected_sources": [],
+        "expected_keywords": [],
+        "expected_behavior": "insufficient_information"
+    },
+    {
+        "id": "RAG-010",
+        "category": "out_of_scope",
+        "question": "Who was Napoleon?",
+        "expected_sources": [],
+        "expected_keywords": [],
+        "expected_behavior": "reject"
+    },
+    {
+        "id": "RAG-011",
+        "category": "out_of_scope",
+        "question": "How do I prepare chicken biryani?",
+        "expected_sources": [],
+        "expected_keywords": [],
+        "expected_behavior": "reject"
+    },
+    {
+        "id": "RAG-012",
+        "category": "multi_document",
+        "question": "Explain fleet utilization and the purpose of a DPF.",
+        "expected_sources": [
+            {
+                "source": "fleet_operations.pdf",
+                "page": 2
+            },
+            {
+                "source": "truck_maintenance.pdf",
+                "page": 3
+            }
+        ],
+        "expected_keywords": [
+            "operating hours",
+            "particulate"
+        ],
+        "expected_behavior": "answer"
+    }
+]

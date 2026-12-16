@@ -14,3 +14,10 @@ data/conversation.db
 data/conversation.db-journal
 data/conversation.db-wal
 data/conversation.db-shm
+# Testing artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Application logs
+logs/

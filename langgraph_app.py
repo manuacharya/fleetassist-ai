@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 from uuid import uuid4
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.tools import tool
+from time import perf_counter
+from logging_config import logger
 from langchain_core.messages import (
     HumanMessage,
     SystemMessage,
@@ -166,47 +168,84 @@ llm_with_tools = llm.bind_tools(tools)
 
 def agent_node(state: MessagesState):
 
-    response = llm_with_tools.invoke(
-        state["messages"]
-    )
+    start_time = perf_counter()
 
-    return {"messages": [response]}
+    logger.info("LLM invocation started")
+
+    try:
+
+        response = llm_with_tools.invoke(
+            state["messages"]
+        )
+
+        latency = perf_counter() - start_time
+
+        logger.info(
+            "LLM invocation completed | "
+            "tool_calls=%s | latency=%.3fs",
+            len(response.tool_calls or []),
+            latency
+        )
+
+        return {"messages": [response]}
+
+    except Exception:
+
+        logger.exception("LLM invocation failed")
+
+        raise
 
 
 # --------------------------------------------------
 # 5. Tool execution node
 # --------------------------------------------------
-
 def tools_node(state: MessagesState):
 
-    last_message = state["messages"][-1]
+    tool_calls = state["messages"][-1].tool_calls
 
-    results = []
+    tool_messages = []
 
-    for tool_call in last_message.tool_calls:
+    for tool_call in tool_calls:
 
-        print("\nSelected tool:", tool_call["name"])
-        print("Arguments:", tool_call["args"])
+        tool_name = tool_call["name"]
+
+        start_time = perf_counter()
+
+        logger.info(
+            "Tool execution started | tool=%s",
+            tool_name
+        )
 
         try:
 
-            selected_tool = tool_map[tool_call["name"]]
+            selected_tool = tool_map[tool_name]
 
-            tool_result = selected_tool.invoke(tool_call)
+            result = selected_tool.invoke(tool_call)
 
-        except Exception as e:
+            tool_messages.append(result)
 
-            tool_result = ToolMessage(
-                content=f"Tool execution failed: {str(e)}",
-                tool_call_id=tool_call["id"]
+            logger.info(
+                "Tool execution completed | "
+                "tool=%s | latency=%.3fs",
+                tool_name,
+                perf_counter() - start_time
             )
 
-        print("Tool result:", tool_result.content)
+        except Exception as error:
 
-        results.append(tool_result)
+            logger.exception(
+                "Tool execution failed | tool=%s",
+                tool_name
+            )
 
-    return {"messages": results}
+            tool_messages.append(
+                ToolMessage(
+                    content=f"Tool execution failed: {error}",
+                    tool_call_id=tool_call["id"]
+                )
+            )
 
+    return {"messages": tool_messages}
 
 # --------------------------------------------------
 # 6. Conditional routing

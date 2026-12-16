@@ -3,6 +3,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_chroma import Chroma
+from time import perf_counter
+from logging_config import logger
 
 load_dotenv()
 
@@ -26,18 +28,44 @@ def retrieve_documents(
     threshold: float = 0.75
 ):
 
-    results = vector_store.similarity_search_with_score(
-        question,
-        k=k
+    start_time = perf_counter()
+
+    logger.info(
+        "Retrieval started | top_k=%s | threshold=%s",
+        k,
+        threshold
     )
 
-    filtered_results = [
-        (doc, score)
-        for doc, score in results
-        if score <= threshold
-    ]
+    try:
 
-    return filtered_results
+        results = vector_store.similarity_search_with_score(
+            question,
+            k=k
+        )
+
+        filtered_results = [
+            (doc, score)
+            for doc, score in results
+            if score <= threshold
+        ]
+
+        latency = perf_counter() - start_time
+
+        logger.info(
+            "Retrieval completed | candidates=%s | "
+            "accepted=%s | latency=%.3fs",
+            len(results),
+            len(filtered_results),
+            latency
+        )
+
+        return filtered_results
+
+    except Exception:
+
+        logger.exception("Retrieval failed")
+
+        raise
 
 
 if __name__ == "__main__":

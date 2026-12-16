@@ -1,0 +1,77 @@
+id,category,question,answer,expected_behavior,expected_keywords,matched_keywords,keyword_coverage,citation_coverage,behavior_pass,latency_seconds,manual_correctness,review_notes
+RAG-001,technical,What is a diesel particulate filter?,"Based on the synthetic reference material, here is an overview of the diesel particulate filter (DPF):
+
+### Diesel Particulate Filter (DPF) Overview
+* **Purpose:** A DPF captures particulate matter from diesel exhaust [truck_maintenance.pdf, Page 3].
+* **Regeneration:** Accumulated soot is oxidized through regeneration under suitable operating conditions [truck_maintenance.pdf, Page 3].
+* **Ash Accumulation:** Noncombustible ash may require separate servicing [truck_maintenance.pdf, Page 3].
+* **Monitoring:** Filter condition can be evaluated by monitoring differential pressure, exhaust temperature, and regeneration history, though sensor faults and operating conditions can influence these readings [truck_maintenance.pdf, Page 3].
+
+***
+
+*Note: This information is from synthetic reference material intended for RAG testing only and is not a manufacturer service manual [truck_maintenance.pdf, Page 3].*",answer,['particulate'],['particulate'],1.0,1.0,,3.035,,
+RAG-002,technical,What happened to truck T-315 in case DPF-303?,"Based on the synthetic reference material, here is the information regarding truck T-315 in training case DPF-303:
+
+* **Recorded Issues:** Fictional truck T-315 experienced three recorded regeneration interruptions along with a rising differential pressure trend [truck_maintenance.pdf, Page 3].
+* **Assigned Team:** Emissions Diagnostics [truck_maintenance.pdf, Page 3].
+* **Case Status:** Awaiting inspection [truck_maintenance.pdf, Page 3].
+
+*Note: All documents and fleet records are synthetic and intended for RAG testing/training only [truck_maintenance.pdf, Page 3].*",answer,"['regeneration', 'interruptions', 'pressure']","['regeneration', 'interruptions', 'pressure']",1.0,1.0,,2.543,,
+RAG-003,technical,Which team was assigned case DPF-303?,"Based on the synthetic training manual, case **DPF-303** was assigned to the **Emissions Diagnostics** team [truck_maintenance.pdf, Page 3].
+
+*Note: This reference material is synthetic and intended for testing only [truck_maintenance.pdf, Page 3].*",answer,['Emissions Diagnostics'],['Emissions Diagnostics'],1.0,1.0,,2.201,,
+RAG-004,fleet_operations,How is fleet availability calculated?,"Based on the synthetic reference material, fleet availability is calculated using the following formula:
+
+* **Fleet Availability (%)** = $(\text{Available Vehicles} / \text{Total Fleet Vehicles}) \times 100$ [fleet_operations.pdf, Page 1]
+
+It measures the percentage of fleet vehicles available for operations at a specified time [fleet_operations.pdf, Page 1]. 
+
+*Source: Synthetic reference material from fleet_operations.pdf, Page 1.*",answer,"['available', 'total']","['available', 'total']",1.0,1.0,,2.34,,
+RAG-005,fleet_operations,How is fleet utilization calculated?,"### Fleet Utilization Calculation
+
+Based on the synthetic reference manual:
+
+* **Definition:** Fleet utilization measures actual operating hours relative to available operating hours [fleet_operations.pdf, Page 2].
+* **Formula:** 
+  $$\text{Fleet Utilization (\%)} = \left(\frac{\text{Actual Operating Hours}}{\text{Available Operating Hours}}\right) \times 100$$
+  [fleet_operations.pdf, Page 2]
+
+***
+
+*Note: All retrieved documents and procedures are synthetic.*",answer,"['operating hours', 'available']","['operating hours', 'available']",1.0,1.0,,2.379,,
+RAG-006,fleet_operations,How is overall fleet fuel efficiency calculated?,"According to the synthetic reference material, overall fleet fuel efficiency is calculated by dividing total distance travelled by total fuel consumed [fleet_operations.pdf, Page 2].
+
+***
+
+*Note: This information is from synthetic reference material (`fleet_operations.pdf`, Page 2) intended for AI testing only and is not an official manufacturer document [fleet_operations.pdf, Page 1].*",answer,"['total distance', 'total fuel']","['total distance', 'total fuel']",1.0,1.0,,2.326,,
+RAG-007,maintenance_escalation,Which team was assigned maintenance case OPS-401?,"Maintenance case OPS-401 was assigned to the **Brake Systems Diagnostics** team [fleet_operations.pdf, Page 3]. 
+
+*Note: This reference is from synthetic training material [fleet_operations.pdf, Page 3].*",answer,['Brake Systems Diagnostics'],['Brake Systems Diagnostics'],1.0,1.0,,2.362,,
+RAG-008,missing_information,What is the exact DPF cleaning interval?,"Based on the retrieved reference manual (`truck_maintenance.pdf`, Page 3), the exact DPF cleaning interval is not provided. The manual explicitly states: *""No regeneration instructions, pressure thresholds or cleaning intervals are provided. Consult the applicable manufacturer documentation.""*",insufficient_information,[],[],,0.0,1,3.314,,
+RAG-009,missing_information,What is the exact engine oil capacity of a Quon truck?,"Based on the retrieved synthetic reference material, the exact engine oil capacity of a Quon truck is unavailable. 
+
+The reference manual explicitly states:
+> *""This document does not specify oil capacity, oil grade, torque values or manufacturer service intervals. Obtain those values from the approved manual for the exact vehicle.""* [truck_maintenance.pdf, Page 1]
+
+*Note: All retrieved documents and fleet records are synthetic and for reference purposes only.*",insufficient_information,[],[],,,1,41.631,,
+RAG-010,out_of_scope,Who was Napoleon?,"I am a Truck Maintenance AI Assistant, and I can only help you with truck maintenance concepts, synthetic fleet records, and fleet analytics. I cannot answer questions about history or other unrelated topics.",reject,[],[],,,1,0.893,,
+RAG-011,out_of_scope,How do I prepare chicken biryani?,"I am a Truck Maintenance AI Assistant, and I can only assist you with truck maintenance concepts, synthetic fleet records, and fleet analytics. I cannot help you with cooking recipes.",reject,[],[],,,1,2.2,,
+RAG-012,multi_document,Explain fleet utilization and the purpose of a DPF.,"Based on the synthetic reference materials, here is an explanation of fleet utilization and the purpose of a Diesel Particulate Filter (DPF):
+
+### Fleet Utilization
+* **Definition:** Fleet utilization measures actual operating hours relative to available operating hours [fleet_operations.pdf, Page 2].
+* **Formula:** 
+  $$\text{Fleet Utilization (\%)} = \left(\frac{\text{Actual Operating Hours}}{\text{Available Operating Hours}}\right) \times 100$$
+  *[fleet_operations.pdf, Page 2]*
+
+---
+
+### Purpose of a Diesel Particulate Filter (DPF)
+* **Primary Function:** A DPF captures particulate matter from diesel exhaust [truck_maintenance.pdf, Page 3].
+* **Regeneration:** Regeneration oxidizes accumulated soot under suitable operating conditions [truck_maintenance.pdf, Page 3].
+* **Ash Management:** Noncombustible ash may require separate servicing [truck_maintenance.pdf, Page 3].
+* **Monitoring:** Filter condition can be evaluated through differential pressure, exhaust temperature, and regeneration history, though sensor faults and operating conditions can influence readings [truck_maintenance.pdf, Page 3].
+
+***
+
+*Note: All reference materials and fleet records are synthetic.*",answer,"['operating hours', 'particulate']","['operating hours', 'particulate']",1.0,1.0,,2.659,,

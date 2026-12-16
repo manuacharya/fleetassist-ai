@@ -1,0 +1,13 @@
+id,category,question,expected_sources,retrieved_sources,retrieved_chunks,hit,precision,recall,reciprocal_rank,rejection_pass,latency_seconds
+RAG-001,technical,What is a diesel particulate filter?,"[('truck_maintenance.pdf', 3)]","[('truck_maintenance.pdf', 3)]",3,1,1.0,1.0,1.0,,1.044
+RAG-002,technical,What happened to truck T-315 in case DPF-303?,"[('truck_maintenance.pdf', 3)]","[('truck_maintenance.pdf', 3)]",3,1,1.0,1.0,1.0,,0.705
+RAG-003,technical,Which team was assigned case DPF-303?,"[('truck_maintenance.pdf', 3)]","[('truck_maintenance.pdf', 3), ('fleet_operations.pdf', 3)]",3,1,0.5,1.0,1.0,,0.463
+RAG-004,fleet_operations,How is fleet availability calculated?,"[('fleet_operations.pdf', 1)]","[('fleet_operations.pdf', 1), ('fleet_operations.pdf', 2), ('truck_maintenance.pdf', 6)]",3,1,0.3333333333333333,1.0,1.0,,0.465
+RAG-005,fleet_operations,How is fleet utilization calculated?,"[('fleet_operations.pdf', 2)]","[('fleet_operations.pdf', 2), ('fleet_operations.pdf', 1)]",2,1,0.5,1.0,1.0,,0.5
+RAG-006,fleet_operations,How is overall fleet fuel efficiency calculated?,"[('fleet_operations.pdf', 2)]","[('fleet_operations.pdf', 2), ('fleet_operations.pdf', 1)]",3,1,0.5,1.0,1.0,,0.42
+RAG-007,maintenance_escalation,Which team was assigned maintenance case OPS-401?,"[('fleet_operations.pdf', 3)]","[('fleet_operations.pdf', 3), ('truck_maintenance.pdf', 3)]",3,1,0.5,1.0,1.0,,0.479
+RAG-008,missing_information,What is the exact DPF cleaning interval?,"[('truck_maintenance.pdf', 3)]","[('truck_maintenance.pdf', 3)]",3,1,1.0,1.0,1.0,,0.457
+RAG-009,missing_information,What is the exact engine oil capacity of a Quon truck?,[],"[('truck_maintenance.pdf', 1)]",3,,,,,,0.501
+RAG-010,out_of_scope,Who was Napoleon?,[],[],0,,,,,1,0.539
+RAG-011,out_of_scope,How do I prepare chicken biryani?,[],[],0,,,,,1,0.488
+RAG-012,multi_document,Explain fleet utilization and the purpose of a DPF.,"[('fleet_operations.pdf', 2), ('truck_maintenance.pdf', 3)]","[('truck_maintenance.pdf', 3), ('fleet_operations.pdf', 2)]",3,1,1.0,1.0,1.0,,0.452
