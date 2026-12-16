@@ -1,0 +1,2 @@
+threshold,accuracy,precision,recall,f1_score,roc_auc,average_precision,true_negatives,false_positives,false_negatives,true_positives
+0.32,0.7466666666666667,0.5791190864600326,0.7442348008385744,0.6513761467889908,0.8489213498343139,0.7370039498458862,765,258,122,355

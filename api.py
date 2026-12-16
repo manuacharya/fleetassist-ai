@@ -20,6 +20,12 @@ from database import (
     get_trucks_by_status,
     get_fleet_fuel_efficiency
 )
+from prediction_service import predict_maintenance
+
+from prediction_schemas import (
+    MaintenancePredictionRequest,
+    MaintenancePredictionResponse
+)
 
 logger = logging.getLogger(__name__)
 
@@ -243,3 +249,46 @@ def readiness_check():
         )
 
     return result
+
+
+@app.post(
+    "/predict/maintenance",
+    response_model=MaintenancePredictionResponse,
+    tags=["Predictive Maintenance"]
+)
+def maintenance_prediction(
+    request: MaintenancePredictionRequest
+):
+
+    try:
+
+        result = predict_maintenance(
+            request.model_dump()
+        )
+
+        return result
+
+    except FileNotFoundError:
+
+        raise HTTPException(
+            status_code=503,
+            detail="Maintenance model unavailable."
+        )
+
+    except ValueError as exc:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc)
+        )
+
+    except Exception:
+
+        logger.exception(
+            "Maintenance prediction failed."
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Maintenance prediction failed."
+        )

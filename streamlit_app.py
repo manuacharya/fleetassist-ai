@@ -4,7 +4,7 @@ from api_client import get_data, post_data
 import pandas as pd
 import plotly.express as px
 from uuid import UUID
-
+from predictive_maintenance_page import show_predictive_maintenance
 # 1. Page configuration
 
 st.set_page_config(
@@ -31,6 +31,7 @@ with st.sidebar:
             "Dashboard",
             "AI Assistant",
             "Fleet Records",
+            "Predictive Maintenance",
             "System Status"
         ]
     )
@@ -593,6 +594,8 @@ elif page == "Fleet Records":
 
     st.caption("Source: Synthetic fleet SQLite database")
 
+elif page == "Predictive Maintenance":
+    show_predictive_maintenance()
 
 # 6. System Status page
 

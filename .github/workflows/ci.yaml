@@ -52,4 +52,6 @@ jobs:
             --cov=api \
             --cov=agent_service \
             --cov=retrieval \
+            --cov=prediction_service \
+            --cov=prediction_schemas \
             --cov-report=term-missing

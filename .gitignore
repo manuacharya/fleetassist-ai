@@ -21,3 +21,9 @@ htmlcov/
 
 # Application logs
 logs/
+
+# Machine learning runtime artifacts
+mlflow_tracking/
+mlruns/
+mlartifacts/
+ml/models/*.joblib

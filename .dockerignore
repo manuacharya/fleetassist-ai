@@ -41,3 +41,9 @@ chroma_db/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Machine learning runtime artifacts
+mlflow_tracking/
+mlruns/
+mlartifacts/
+ml/models/*.joblib

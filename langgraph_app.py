@@ -17,7 +17,10 @@ from langgraph.graph import (
     START,
     END
 )
+import json
 
+from prediction_service import predict_maintenance
+from prediction_schemas import MaintenancePredictionRequest
 from langgraph.errors import GraphRecursionError
 
 from database import (
@@ -142,17 +145,61 @@ def get_fuel_rankings() -> str:
     return str(records)
 
 
+@tool(args_schema=MaintenancePredictionRequest)
+def predict_truck_maintenance(
+    vehicle_age_years: int,
+    odometer_km: float,
+    engine_temperature_c: float,
+    oil_pressure_kpa: float,
+    coolant_temperature_c: float,
+    battery_voltage_v: float,
+    engine_vibration_mm_s: float,
+    dpf_pressure_kpa: float,
+    fuel_efficiency_kmpl: float,
+    days_since_service: int,
+    recent_fault_count: int
+) -> str:
+    """
+    Predict whether a truck may require maintenance
+    within the next 30 days using a trained machine
+    learning model.
+
+    All 11 sensor and vehicle features are required.
+    Never invent or estimate missing readings.
+
+    The model is trained on synthetic data and is
+    intended for educational demonstrations only.
+    """
+
+    sensor_data = {
+        "vehicle_age_years": vehicle_age_years,
+        "odometer_km": odometer_km,
+        "engine_temperature_c": engine_temperature_c,
+        "oil_pressure_kpa": oil_pressure_kpa,
+        "coolant_temperature_c": coolant_temperature_c,
+        "battery_voltage_v": battery_voltage_v,
+        "engine_vibration_mm_s": engine_vibration_mm_s,
+        "dpf_pressure_kpa": dpf_pressure_kpa,
+        "fuel_efficiency_kmpl": fuel_efficiency_kmpl,
+        "days_since_service": days_since_service,
+        "recent_fault_count": recent_fault_count
+    }
+
+    result = predict_maintenance(sensor_data)
+
+    return json.dumps(result)
+
 # --------------------------------------------------
 # 3. Tool registration
 # --------------------------------------------------
-
 tools = [
     calculate_fuel_efficiency,
     get_service_record,
     search_manual,
     get_maintenance_history,
     find_trucks_by_status,
-    get_fuel_rankings
+    get_fuel_rankings,
+    predict_truck_maintenance
 ]
 
 tool_map = {
@@ -367,6 +414,40 @@ Response style:
 - Keep answers concise, accurate and structured.
 - Use headings and bullet points when helpful.
 - Include appropriate units for numerical results.
+
+PREDICTIVE MAINTENANCE RULES:
+
+- Use predict_truck_maintenance when the user
+  requests a predictive maintenance assessment.
+
+- All 11 required input features must be provided
+  explicitly by the user or obtained from a
+  verified data source.
+
+- Never invent, assume or estimate missing sensor
+  readings.
+
+- If required features are missing, ask the user
+  to provide them before invoking the tool.
+
+- Report the model's predicted probability,
+  classification threshold and prediction label.
+
+- Do not change the classification threshold.
+
+- Clearly state that the model was trained on
+  synthetic data for educational purposes.
+
+- A Not Required prediction does not establish
+  that a vehicle is safe to operate.
+
+- Do not present the prediction as a confirmed
+  diagnosis or substitute for professional
+  inspection.
+
+- If the prediction tool fails, explain that the
+  assessment is unavailable. Do not fabricate
+  a prediction.
 """
 # --------------------------------------------------
 # 9. Conversation session management

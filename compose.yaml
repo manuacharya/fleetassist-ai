@@ -1,7 +1,8 @@
+
 services:
 
   backend:
-    image: fleet-backend:v10
+    image: fleet-backend:v11
 
     build:
       context: .
@@ -17,6 +18,7 @@ services:
       - ./data:/app/data
       - ./chroma_db:/app/chroma_db
       - ./logs:/app/logs
+      - ./ml/models:/app/ml/models:ro
 
     healthcheck:
       test:
@@ -30,7 +32,7 @@ services:
       start_period: 30s
 
   frontend:
-    image: fleet-frontend:v10
+    image: fleet-frontend:v11
 
     build:
       context: .

@@ -1,3 +1,4 @@
+
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -11,7 +12,11 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 
 COPY streamlit_app.py .
 COPY api_client.py .
+COPY predictive_maintenance_page.py .
+
 COPY .streamlit/ .streamlit/
+
+COPY ml/models/model_metadata.json ml/models/model_metadata.json
 
 EXPOSE 8501
 
