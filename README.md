@@ -11,7 +11,7 @@
 ![MLflow](https://img.shields.io/badge/MLflow-Experiment_Tracking-0194E2)
 ![Tests](https://img.shields.io/badge/Local_Tests-80_Passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-Educational_Prototype-orange)
-
+[![CI](https://github.com/manuacharya/fleetassist-ai/actions/workflows/ci.yaml/badge.svg)](https://github.com/manuacharya/fleetassist-ai/actions/workflows/ci.yaml)
 ## Overview
 
 FleetAssist AI is an end-to-end fleet maintenance and analytics
