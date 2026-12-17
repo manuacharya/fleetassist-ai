@@ -18,7 +18,7 @@ The application has been tested on Linux Mint with Python
 ## 2. Clone the Repository
 
 ```bash
-git clone <repository-url> fleetassist-ai
+git clone https://github.com/manuacharya/fleetassist-ai.git
 cd fleetassist-ai
 ```
 
